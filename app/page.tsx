@@ -1,65 +1,111 @@
-import Image from "next/image";
+import { getDashboardData } from "@/lib/actions";
+import { HabitCard } from "@/components/HabitCard";
+import { ProgressRing } from "@/components/ProgressRing";
+import { AnimatedList } from "@/components/ui/AnimatedList";
+import { revalidatePath } from "next/cache";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const data = await getDashboardData();
+
+  async function handleCheckIn(habitId: string) {
+    "use server";
+    await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/logs`, {
+      method: 'POST',
+      body: JSON.stringify({ habitId }),
+      headers: { 'Content-Type': 'application/json' }
+    });
+    revalidatePath("/");
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="space-y-10 pb-12">
+      {/* Header Section */}
+      <header className="flex items-end justify-between">
+        <div>
+          <p className="text-sage font-medium mb-1">Welcome back</p>
+          <h1 className="text-4xl font-bold tracking-tight text-foreground">
+            Keep the flow.
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="bg-terracotta/10 px-4 py-2 rounded-full flex items-center gap-2 border border-terracotta/20">
+          <span className="text-terracotta text-lg">🔥</span>
+          <span className="font-bold text-terracotta">{data.totalPoints}</span>
         </div>
-      </main>
+      </header>
+
+      {/* Progress Section */}
+      <section className="flex flex-col items-center justify-center py-6">
+        <ProgressRing current={data.completionCount} total={data.totalCount} />
+        <p className="mt-6 text-center text-foreground/60 max-w-[240px]">
+          {data.totalCount === 0
+            ? "No habits set for today. Start by adding one!"
+            : data.completionCount === data.totalCount
+              ? "Incredible! You've completed everything for today."
+              : `You have ${data.totalCount - data.completionCount} habits left to complete today.`
+          }
+        </p>
+      </section>
+
+      {/* Today's Reflections */}
+      <section className="space-y-4">
+        <details className="group">
+          <summary className="text-xl font-semibold text-foreground px-1 cursor-pointer flex items-center justify-between">
+            Today&apos;s Notes
+            <span className="text-sm font-normal text-foreground/40">▼</span>
+          </summary>
+          {data.notes.length > 0 ? (
+            <div className="grid gap-3 pt-4">
+              {data.notes.map((note) => (
+                <div key={note.id} className="bg-sand/50 dark:bg-zinc-800/50 p-4 rounded-2xl border border-forest/5">
+                  <p className="text-xs font-bold text-foreground/40 uppercase mb-1">
+                    {data.habits.find(h => h.id === note.habitId)?.name || 'Habit'}
+                  </p>
+                  <p className="text-foreground">{note.content}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-6 border-2 border-dashed border-forest/10 rounded-tactile mt-4">
+              <p className="text-foreground/40">No reflections for today yet.</p>
+            </div>
+          )}
+        </details>
+      </section>
+
+      {/* Habit List */}
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold text-foreground px-1">
+          Today&apos;s Habits
+        </h2>
+        {data.habits.length > 0 ? (
+          <AnimatedList>
+            {data.habits
+              .sort((a, b) => {
+                if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
+                if (a.reminderTime && b.reminderTime) return a.reminderTime.localeCompare(b.reminderTime);
+                return 0;
+              })
+              .map((habit) => (
+                <HabitCard
+                  key={habit.id}
+                  id={habit.id}
+                  name={habit.name}
+                  emoji={habit.emoji}
+                  color={habit.color}
+                  reminderTime={habit.reminderTime}
+                  isCompleted={habit.isCompleted}
+                  onCheckIn={handleCheckIn}
+                />
+              ))}
+          </AnimatedList>
+        ) : (
+          <div className="text-center py-12 border-2 border-dashed border-forest/10 rounded-tactile">
+            <p className="text-foreground/40">No habits yet.</p>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

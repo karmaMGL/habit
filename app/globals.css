@@ -1,26 +1,105 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --color-sage: #8BA888;
+  --color-forest: #2D4739;
+  --color-sand: #F4F1EA;
+  --color-terracotta: #D17B58;
+  --color-earth-dark: #1C1C1C;
+  --color-clay: #A67B5B;
+  --color-sky: #7DA0B1;
 
-@theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+
+  --font-display: "Fraunces", serif;
+  --font-body: "Geist", sans-serif;
+
+  --radius-tactile: 16px;
+  --radius-button: 12px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --background: #F4F1EA;
+  --foreground: #1A2F23;
+  --card: #FFFFFF;
+  --card-foreground: #1A2F23;
+  --primary: #7A9677;
+  --primary-foreground: #FFFFFF;
+  --accent: #B96545;
+}
+
+.dark {
+  --background: #0F110F;
+  --foreground: #DEDAC7;
+  --card: #161A16;
+  --card-foreground: #DEDAC7;
+  --primary: #7A9677;
+  --primary-foreground: #0F110F;
+  --accent: #B96545;
+}
+
+@layer base {
+  html {
+    background-color: var(--background);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    @apply font-body antialiased relative min-h-screen;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    opacity: 0.08;
+    mix-blend-mode: multiply;
+  }
+
+  .dark body::before,
+  body:has(.dark)::before {
+    opacity: 0.06;
+    mix-blend-mode: screen;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display;
+  }
+
+  ::selection {
+    @apply bg-sage/30 text-forest;
+  }
+
+  .dark ::selection {
+    @apply bg-sage/20 text-sand;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .tactile-card {
+    @apply bg-card text-card-foreground rounded-tactile shadow-md border border-black/10 dark:border-white/10 transition-all duration-300;
+  }
+
+  .tactile-button {
+    @apply rounded-button px-4 py-2 font-medium transition-all duration-300 active:scale-95 shadow-sm active:shadow-none;
+  }
+
+  .tactile-input {
+    @apply w-full bg-sand/50 dark:bg-zinc-800/50 border border-forest/10 dark:border-sand/10 rounded-2xl px-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-sage/50 transition-all placeholder:text-foreground/20;
+  }
+
+  .tactile-label {
+    @apply text-xs uppercase tracking-widest font-bold text-foreground/40 ml-1;
+  }
 }

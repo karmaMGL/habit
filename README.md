@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HabitFlow (Tactile Naturalist)
 
-## Getting Started
+A mindful, full-stack habit tracking web app with a calm, organic aesthetic.
 
-First, run the development server:
+## 🚀 Stack
+- **Frontend:** Next.js 14+ (App Router), Framer Motion, Recharts
+- **Backend:** Next.js API Routes (Route Handlers)
+- **Database:** Neon (Vercel Postgres)
+- **ORM:** Drizzle ORM
+- **Aesthetic:** "Tactile Naturalist" (Sage, Forest, Sand, Terracotta)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## 🛠️ Setup Instructions
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. **Clone and Install:**
+   ```bash
+   npm install
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. **Database Setup:**
+   - Create a project on [Neon.tech](https://neon.tech).
+   - Copy your `DATABASE_URL`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. **Environment Variables:**
+   Create a `.env.local` file:
+   ```env
+   DATABASE_URL=postgres://...
+   ADMIN_PIN=1234
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
+   ```
 
-## Learn More
+4. **Initialize Database:**
+   ```bash
+   npx drizzle-kit push
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+5. **Run Locally:**
+   ```bash
+   npm run dev
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## ✨ Features
+- **Mindful Design:** Earthy tones, organic shapes, and grain textures.
+- **Habit Tracking:** Daily check-ins with satisfying animations.
+- **Reward Store:** Earn points for completions and redeem them for rewards.
+- **Detailed Stats:** Progress charts and streak tracking.
+- **PWA Ready:** Installable on mobile with a native feel.
+- **Notifications:** Gentle reminders to keep the flow.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 📂 Architecture
+- `app/`: Next.js App Router routes and API handlers.
+- `components/`: Reusable UI components (HabitCard, ProgressRing, etc.).
+- `lib/`: Database schema, client, and utility functions.
+- `public/`: PWA assets and service worker.
