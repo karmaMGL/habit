@@ -3,6 +3,10 @@ import { HabitCard } from "@/components/HabitCard";
 import { ProgressRing } from "@/components/ProgressRing";
 import { AnimatedList } from "@/components/ui/AnimatedList";
 import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { habitLogs, userStats } from "@/lib/schema";
+import { eq, sql, and } from "drizzle-orm";
+import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -11,11 +15,37 @@ export default async function Home() {
 
   async function handleCheckIn(habitId: string) {
     "use server";
-    await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/logs`, {
-      method: 'POST',
-      body: JSON.stringify({ habitId }),
-      headers: { 'Content-Type': 'application/json' }
+    const today = formatDate(new Date());
+
+    const existing = await db.query.habitLogs.findFirst({
+      where: and(eq(habitLogs.habitId, habitId), eq(habitLogs.date, today)),
     });
+
+    if (existing) {
+      await db.delete(habitLogs).where(eq(habitLogs.id, existing.id));
+      await db.update(userStats)
+        .set({
+          totalPoints: sql`GREATEST(0, ${userStats.totalPoints} - 1)`,
+          updatedAt: new Date()
+        })
+        .where(eq(userStats.id, 1));
+    } else {
+      await db.insert(habitLogs).values({ habitId, date: today });
+      const stats = await db.query.userStats.findFirst({
+        where: eq(userStats.id, 1),
+      });
+      if (!stats) {
+        await db.insert(userStats).values({ id: 1, totalPoints: 1 });
+      } else {
+        await db.update(userStats)
+          .set({
+            totalPoints: sql`${userStats.totalPoints} + 1`,
+            updatedAt: new Date()
+          })
+          .where(eq(userStats.id, 1));
+      }
+    }
+
     revalidatePath("/");
   }
 

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
-import { storeItems, userStats } from "@/lib/schema";
-import { eq } from "drizzle-orm";
+import { storeItems, userStats, redemptions } from "@/lib/schema";
+import { eq, sql } from "drizzle-orm";
 import { StoreItem } from "@/components/StoreItem";
 import { AnimatedList } from "@/components/ui/AnimatedList";
 import { revalidatePath } from "next/cache";
@@ -20,16 +20,37 @@ export default async function StorePage() {
 
   async function handleRedeem(storeItemId: string) {
     "use server";
-    const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/redemptions`, {
-      method: 'POST',
-      body: JSON.stringify({ storeItemId }),
-      headers: { 'Content-Type': 'application/json' }
+    const item = await db.query.storeItems.findFirst({
+      where: eq(storeItems.id, storeItemId),
     });
 
-    if (res.ok) {
-      revalidatePath("/store");
-      revalidatePath("/");
+    const stats = await db.query.userStats.findFirst({
+      where: eq(userStats.id, 1),
+    });
+
+    if (!item || !stats || stats.totalPoints < item.cost) {
+      return;
     }
+
+    await db.transaction(async (tx) => {
+      await tx.update(userStats)
+        .set({ totalPoints: sql`${userStats.totalPoints} - ${item.cost}` })
+        .where(eq(userStats.id, 1));
+
+      await tx.insert(redemptions).values({
+        storeItemId,
+        pointsSpent: item.cost,
+      });
+
+      if (item.quantity !== null) {
+        await tx.update(storeItems)
+          .set({ quantity: sql`${storeItems.quantity} - 1` })
+          .where(eq(storeItems.id, storeItemId));
+      }
+    });
+
+    revalidatePath("/store");
+    revalidatePath("/");
   }
 
   return (
